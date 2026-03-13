@@ -65,22 +65,28 @@ int filaVazia(Fila *f) {
 }
 
 // Função de inserir item no fim da lista
-int inserir(Fila *f, Peca p) {
-    printf("--------------------------------------------\n");
+void inserir(Fila *f, Peca p) {
     if (filaCheia(f)) { // Pula se a fila estiver cheia
         printf("Fila cheia, nao e possivel inserir mais uma peca.\n");
-        return -1;
+        return;
     }
     f->itens[f->final] = p; // Adiciona item
     f->final = (f->final + 1) % MAXFILA; // Atualiza os valores
     f->total++;
-    printf("Peca %c (id %d) inserida com sucesso.\n", p.forma, p.id);
-    return 0;
+    return;
+}
+
+void inserirNoInicio(Fila *f, Peca p) {
+    if (filaCheia(f)) { // Pula se a fila estiver cheia
+        printf("Fila cheia, nao e possivel inserir mais uma peca.\n");
+        return;
+    }
+    
+    return;
 }
 
 // Função de remover item do inicio da fila
 void remover(Fila *f, Peca *p) {
-    printf("--------------------------------------------\n");
     if (filaVazia(f)) { // Pula se estiver vazia
         printf("Fila vazia, nao ha nada a remover.\n");
         return;
@@ -88,7 +94,6 @@ void remover(Fila *f, Peca *p) {
     *p = f->itens[f->inicio]; // Salva o item a remover
     f->inicio = (f->inicio + 1) % MAXFILA; // Atulaiza os numeros
     f->total--;
-    printf("Peca %c (id %d) removida com sucesso.\n", p->forma, p->id);
 }
 
 // Exibe a fila no console
@@ -121,25 +126,21 @@ int pilhaCheia(Pilha *p) {
 }
 
 void push(Pilha *p, Peca novo) {
-    printf("--------------------------------------------\n");
     if (pilhaCheia(p)) { // Testa se está cheio
         printf("Pilha cheia. Impossivel adicionar.\n");
         return;
     }
     p->topo++; // Incrementa o topo
     p->itens[p->topo] = novo; // Adiciona peça
-    printf("Peca %c (id %d) reservada com sucesso.\n", novo.forma, novo.id);
 }
 
 void pop(Pilha *p, Peca *pRemovido) {
-    printf("--------------------------------------------\n");
     if (pilhaVazia(p)) { // Testa se está vazio
         printf("Pilha Vazia. Nada a remover.\n");
         return;
     }
     *pRemovido = p->itens[p->topo]; // Salva o item
     p->topo--; // Decrementa o topo
-    printf("Peca %c (id %d) usada da reserva.\n", pRemovido->forma, pRemovido->id);
 }
 
 // Exibe a pilha no console
@@ -156,15 +157,17 @@ void mostrarPilha(Pilha *p) {
 int main() {
     // Variaveis globais
     int opcao, vezes = 0;
-    Peca temp, removida;
+    Peca temp, temp2, removida;
 
-    // Inicia a fila
-    Fila fila; // Cria e inicializa a fila
+    // Inicia as filas
+    Fila fila, auxiliar; // Cria e inicializa a fila
     iniciarFila(&fila);
+    iniciarFila(&auxiliar);
     
     // Inicia a pilha
     Pilha pilha;
     iniciarPilha(&pilha);
+    
 
     // Inicia o aleatorizador
     srand(time(NULL));
@@ -183,6 +186,8 @@ int main() {
         printf("  1. Jogar peca   \n");
         printf("  2. Reservar peca   \n");
         printf("  3. Usar peça reservada   \n");
+        printf("  4. Trocar peca da frente da fila com o topo da pilha    \n");
+        printf("  5. Trocar toda a pilha com a frente da fila   \n");
         printf("  0. Sair   \n");
         printf("--------------------------------------------\n");
         printf("Digite uma opcao: ");
@@ -204,7 +209,37 @@ int main() {
                 vezes++; // Incrementa o id
                 break;
             case 3: 
-                pop(&pilha, &removida);
+                pop(&pilha, &removida); // Remove da pilha
+                break;
+            case 4: 
+                pop(&pilha, &temp); // Armazena o topo da pilha
+                remover(&fila, &removida); // Armazena o inicio da fila
+                inserir(&fila, temp); // Adiciona ao final da fila
+                for (int i = 0, idx = fila.inicio; i < fila.total - 1; i++, idx = (idx + 1) % MAXFILA) { // Loopa para mover a lista
+                    remover(&fila, &temp2);
+                    inserir(&fila, temp2);
+                }
+                push(&pilha, removida); // Adiciona a pilha
+                printf("Itens trocados com sucesso.\n");
+                break;
+            case 5: 
+                for (int i = 0; i < MAXPILHA; i++) { // Copia os itens da lista para uma fila auxiliar
+                    remover(&fila, &temp);
+                    inserir(&auxiliar, temp);
+                }
+                for (int i = 0; i < MAXPILHA; i++) { // Copia os itens da pilha para a fila
+                    pop(&pilha, &removida);
+                    inserir(&fila, removida);
+                }
+                for (int i = 0, idx = fila.inicio; i < fila.total - 3; i++, idx = (idx + 1) % MAXFILA) { // Loopa para mover a lista
+                    remover(&fila, &temp);
+                    inserir(&fila, temp);
+                }
+                for (int i = 0; i < MAXPILHA; i++) {
+                    remover(&auxiliar, &temp2);
+                    push(&pilha, temp2);
+                }
+                printf("Itens trocados com sucesso.\n");
                 break;
             case 0:
                 printf("Saindo... \n");
